@@ -5,7 +5,7 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/nexus_bank
     username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD}
+    password: lokesh@2003
 
   jpa:
     hibernate:
