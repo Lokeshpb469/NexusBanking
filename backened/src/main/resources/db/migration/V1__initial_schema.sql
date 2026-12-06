@@ -1,0 +1,10 @@
+CREATE TABLE roles (
+                       id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                       name VARCHAR(50) NOT NULL UNIQUE
+);
+
+INSERT INTO roles (name)
+VALUES
+    ('CUSTOMER'),
+    ('BANK_EMPLOYEE'),
+    ('ADMIN');
