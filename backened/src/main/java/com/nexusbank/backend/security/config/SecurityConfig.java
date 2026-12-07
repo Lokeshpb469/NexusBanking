@@ -3,6 +3,7 @@ package com.nexusbank.backend.security.config;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -81,12 +82,21 @@ public class SecurityConfig {
                         ).permitAll()
 
                         .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/v1/auth/register"
+                        ).permitAll()
+
+                        .requestMatchers(
                                 "/api/v1/admin/**"
                         ).hasRole("ADMIN")
 
                         .anyRequest().authenticated()
                 )
-
+                .csrf(csrf -> csrf
+                        .ignoringRequestMatchers(
+                                "/api/v1/auth/register"
+                        )
+                )
                 .formLogin(form -> form.disable())
 
                 .httpBasic(Customizer.withDefaults());
