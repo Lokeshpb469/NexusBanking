@@ -27,17 +27,16 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     @Bean
-    public PasswordEncoder passwordEncoder() {
-
+    public PasswordEncoder passwordEncoder(){
         return new BCryptPasswordEncoder(12);
     }
-
     @Bean
     public DaoAuthenticationProvider
     authenticationProvider(
             UserDetailsService userDetailsService,
             PasswordEncoder passwordEncoder
-    ) {
+    )
+    {
 
         DaoAuthenticationProvider provider =
                 new DaoAuthenticationProvider(
@@ -48,7 +47,6 @@ public class SecurityConfig {
 
         return provider;
     }
-
     @Bean
     public AuthenticationManager authenticationManager(
             DaoAuthenticationProvider provider
@@ -67,14 +65,13 @@ public class SecurityConfig {
 
                 .cors(Customizer.withDefaults())
 
+
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(
                                 SessionCreationPolicy.STATELESS
                         )
                 )
-
                 .authenticationProvider(provider)
-
                 .authorizeHttpRequests(auth -> auth
 
                         .requestMatchers(
@@ -83,7 +80,8 @@ public class SecurityConfig {
 
                         .requestMatchers(
                                 HttpMethod.POST,
-                                "/api/v1/auth/register"
+                                "/api/v1/auth/register",
+                                "/api/v1/auth/login"
                         ).permitAll()
 
                         .requestMatchers(
@@ -94,7 +92,8 @@ public class SecurityConfig {
                 )
                 .csrf(csrf -> csrf
                         .ignoringRequestMatchers(
-                                "/api/v1/auth/register"
+                                "/api/v1/auth/register",
+                                "/api/v1/auth/login"
                         )
                 )
                 .formLogin(form -> form.disable())

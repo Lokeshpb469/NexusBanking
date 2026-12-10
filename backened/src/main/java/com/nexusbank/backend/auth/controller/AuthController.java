@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import com.nexusbank.backend.auth.dto.request.LoginRequest;
+import com.nexusbank.backend.auth.dto.response.LoginResponse;
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -41,5 +43,20 @@ public class AuthController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(response);
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<LoginResponse> login(
+
+            @Valid
+            @RequestBody
+            LoginRequest request
+
+    ) {
+
+        LoginResponse response =
+                authService.login(request);
+
+        return ResponseEntity.ok(response);
     }
 }

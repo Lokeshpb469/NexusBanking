@@ -21,8 +21,8 @@ public class CustomUserDetailsService
 
     public CustomUserDetailsService(
             UserRepository userRepository
-    ) {
-
+    )
+    {
         this.userRepository = userRepository;
     }
 

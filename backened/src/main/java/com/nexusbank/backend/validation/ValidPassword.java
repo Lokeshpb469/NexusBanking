@@ -17,12 +17,9 @@ import static java.lang.annotation.RetentionPolicy.RUNTIME;
 @Target({FIELD, PARAMETER, RECORD_COMPONENT})
 @Retention(RUNTIME)
 public @interface ValidPassword {
-
     String message() default
             "Password must contain at least 15 characters "
                     + "and must not exceed 72 UTF-8 bytes";
-
     Class<?>[] groups() default {};
-
     Class<? extends Payload>[] payload() default {};
 }

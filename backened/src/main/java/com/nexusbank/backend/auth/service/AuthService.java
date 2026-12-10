@@ -14,6 +14,17 @@ import com.nexusbank.backend.auth.repository.UserRepository;
 import com.nexusbank.backend.exception.DuplicateEmailException;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
+import com.nexusbank.backend.auth.dto.request.LoginRequest;
+import com.nexusbank.backend.auth.dto.response.LoginResponse;
+
+import com.nexusbank.backend.security.model.CustomUserDetails;
+
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+
+import java.nio.charset.StandardCharsets;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,10 +40,13 @@ public class AuthService {
 
     private final PasswordEncoder passwordEncoder;
 
+    private final AuthenticationManager authenticationManager;
+
     public AuthService(
             UserRepository userRepository,
             RoleRepository roleRepository,
-            PasswordEncoder passwordEncoder
+            PasswordEncoder passwordEncoder,
+            AuthenticationManager authenticationManager
     ) {
 
         this.userRepository = userRepository;
@@ -40,6 +54,8 @@ public class AuthService {
         this.roleRepository = roleRepository;
 
         this.passwordEncoder = passwordEncoder;
+
+        this.authenticationManager = authenticationManager;
     }
 
     @Transactional
@@ -88,6 +104,55 @@ public class AuthService {
 
                 "Registration successful. "
                         + "Email verification is required."
+        );
+    }
+    public LoginResponse login(LoginRequest request) {
+
+        String email = request.email()
+                .trim()
+                .toLowerCase(Locale.ROOT);
+
+        int passwordBytes = request.password()
+                .getBytes(StandardCharsets.UTF_8)
+                .length;
+
+        if (passwordBytes > 72) {
+
+            throw new BadCredentialsException(
+                    "Invalid email or password"
+            );
+        }
+
+        Authentication authenticationRequest =
+                UsernamePasswordAuthenticationToken
+                        .unauthenticated(
+                                email,
+                                request.password()
+                        );
+
+        Authentication authentication =
+                authenticationManager.authenticate(
+                        authenticationRequest
+                );
+
+        CustomUserDetails principal =
+                (CustomUserDetails)
+                        authentication.getPrincipal();
+
+        return new LoginResponse(
+
+                principal.getUserId(),
+
+                principal.getUsername(),
+
+                authentication.getAuthorities()
+                        .stream()
+                        .map(authority ->
+                                authority.getAuthority()
+                        )
+                        .toList(),
+
+                "Credentials verified successfully"
         );
     }
 }

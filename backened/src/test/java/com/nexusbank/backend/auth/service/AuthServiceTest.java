@@ -13,6 +13,18 @@ import com.nexusbank.backend.auth.repository.RoleRepository;
 import com.nexusbank.backend.auth.repository.UserRepository;
 
 import com.nexusbank.backend.exception.DuplicateEmailException;
+import com.nexusbank.backend.auth.dto.request.LoginRequest;
+import com.nexusbank.backend.auth.dto.response.LoginResponse;
+
+import com.nexusbank.backend.security.model.CustomUserDetails;
+
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,6 +33,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
@@ -34,6 +47,9 @@ class AuthServiceTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private AuthenticationManager authenticationManager;
 
     @Mock
     private RoleRepository roleRepository;
@@ -119,5 +135,100 @@ class AuthServiceTest {
 
         verify(userRepository, never())
                 .saveAndFlush(any(User.class));
+    }
+
+    @Test
+    void shouldLoginSuccessfully() {
+
+        LoginRequest request = new LoginRequest(
+                "Customer@example.com",
+                "NexusBankDemo@2026"
+        );
+
+        CustomUserDetails principal =
+                mock(CustomUserDetails.class);
+
+        when(principal.getUserId())
+                .thenReturn(1L);
+
+        when(principal.getUsername())
+                .thenReturn("customer@example.com");
+
+        Authentication authenticated =
+                UsernamePasswordAuthenticationToken
+                        .authenticated(
+                                principal,
+                                null,
+                                List.of(
+                                        new SimpleGrantedAuthority(
+                                                "ROLE_CUSTOMER"
+                                        )
+                                )
+                        );
+
+        when(authenticationManager.authenticate(
+                any(Authentication.class)
+        )).thenReturn(authenticated);
+
+        LoginResponse response =
+                authService.login(request);
+
+        assertEquals(1L, response.userId());
+
+        assertEquals(
+                "customer@example.com",
+                response.email()
+        );
+
+        assertEquals(
+                List.of("ROLE_CUSTOMER"),
+                response.authorities()
+        );
+
+        verify(authenticationManager).authenticate(
+                argThat(authentication ->
+                        authentication.getName()
+                                .equals("customer@example.com")
+                                && !authentication.isAuthenticated()
+                )
+        );
+    }
+
+    @Test
+    void shouldRejectInvalidCredentials() {
+
+        LoginRequest request = new LoginRequest(
+                "customer@example.com",
+                "WrongPassword123"
+        );
+
+        when(authenticationManager.authenticate(
+                any(Authentication.class)
+        )).thenThrow(
+                new BadCredentialsException(
+                        "Invalid credentials"
+                )
+        );
+        
+        assertThrows(
+                BadCredentialsException.class,
+                () -> authService.login(request)
+        );
+    }
+
+    @Test
+    void shouldRejectPasswordExceedingByteLimit() {
+
+        LoginRequest request = new LoginRequest(
+                "customer@example.com",
+                "é".repeat(37)
+        );
+
+        assertThrows(
+                BadCredentialsException.class,
+                () -> authService.login(request)
+        );
+
+        verifyNoInteractions(authenticationManager);
     }
 }

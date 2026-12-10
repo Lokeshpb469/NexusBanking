@@ -6,7 +6,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import org.springframework.web.bind.MethodArgumentNotValidException;
-
+import org.springframework.security.authentication.AccountStatusException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -75,6 +77,29 @@ public class GlobalExceptionHandler {
                         "status", 409,
                         "message",
                         "Request conflicts with existing data"
+                ));
+    }
+    @ExceptionHandler({
+            BadCredentialsException.class,
+            UsernameNotFoundException.class,
+            AccountStatusException.class
+    })
+    public ResponseEntity<Map<String, Object>>
+    handleAuthenticationFailure(
+            RuntimeException exception
+    ) {
+
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of(
+
+                        "timestamp", Instant.now(),
+
+                        "status", 401,
+
+                        "message",
+                        "Invalid email or password, "
+                                + "or account unavailable"
                 ));
     }
 }

@@ -6,17 +6,18 @@ import com.nexusbank.backend.auth.enums.UserStatus;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.CredentialsContainer;
 
 import java.util.Collection;
 import java.util.List;
 
-public class CustomUserDetails implements UserDetails {
+public class CustomUserDetails implements UserDetails,CredentialsContainer {
 
     private final Long userId;
 
     private final String email;
 
-    private final String passwordHash;
+    private String passwordHash;
 
     private final UserStatus status;
 
@@ -47,7 +48,14 @@ public class CustomUserDetails implements UserDetails {
     }
 
     public Long getUserId() {
+
         return userId;
+    }
+
+    @Override
+    public void eraseCredentials() {
+
+        this.passwordHash = null;
     }
 
     @Override
