@@ -10,5 +10,19 @@ public record LoginResponse(
 
         List<String> authorities,
 
+        String accessToken,
+
+        String tokenType,
+
+        long expiresIn,
+
         String message
-) {}
+
+) {
+
+    @Override
+    public String toString() {
+
+        return "LoginResponse[token=REDACTED]";
+    }
+}

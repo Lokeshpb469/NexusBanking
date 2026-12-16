@@ -2,30 +2,40 @@ package com.nexusbank.backend.controller;
 
 import org.springframework.security.core.Authentication;
 
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
+import java.util.Objects;
 
 @RestController
-@RequestMapping("/api/v1")
+@RequestMapping("/api/v1/secure")
 public class SecurityTestController {
 
-    @GetMapping("/secure/profile")
+    @GetMapping("/profile")
     public Map<String, Object> profile(
+
+            @AuthenticationPrincipal Jwt jwt,
             Authentication authentication
     ) {
 
         return Map.of(
-                "email", authentication.getName(),
+                "userId", Objects.requireNonNull(jwt.getSubject()),
+
+                "issuer", Objects.requireNonNull(jwt.getClaimAsString("iss")),
+
                 "authorities", authentication
                         .getAuthorities()
                         .stream()
-                        .map(authority ->
-                                authority.getAuthority()
-                        )
-                        .toList()
+                        .map(GrantedAuthority::getAuthority)
+                        .toList(),
+
+                "message",
+                "JWT authentication successful"
         );
     }
 

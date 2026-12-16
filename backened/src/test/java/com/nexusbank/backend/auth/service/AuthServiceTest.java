@@ -16,15 +16,19 @@ import com.nexusbank.backend.exception.DuplicateEmailException;
 import com.nexusbank.backend.auth.dto.request.LoginRequest;
 import com.nexusbank.backend.auth.dto.response.LoginResponse;
 
+import com.nexusbank.backend.security.config.JwtProperties;
 import com.nexusbank.backend.security.model.CustomUserDetails;
 
+import com.nexusbank.backend.security.service.JwtService;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
+import java.time.Duration;
 import java.util.List;
+import java.time.Duration;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -59,6 +63,12 @@ class AuthServiceTest {
 
     @InjectMocks
     private AuthService authService;
+
+    @Mock
+    private JwtService jwtService;
+
+    @Mock
+    private JwtProperties jwtProperties;
 
     @Test
     void shouldRegisterUserSuccessfully() {
@@ -154,6 +164,7 @@ class AuthServiceTest {
         when(principal.getUsername())
                 .thenReturn("customer@example.com");
 
+
         Authentication authenticated =
                 UsernamePasswordAuthenticationToken
                         .authenticated(
@@ -165,6 +176,12 @@ class AuthServiceTest {
                                         )
                                 )
                         );
+
+        when(jwtService.generateAccessToken(authenticated))
+                .thenReturn("mock-access-token");
+
+        when(jwtProperties.accessTokenTtl())
+                .thenReturn(Duration.ofMinutes(15));
 
         when(authenticationManager.authenticate(
                 any(Authentication.class)
@@ -192,6 +209,24 @@ class AuthServiceTest {
                                 && !authentication.isAuthenticated()
                 )
         );
+
+        assertEquals(
+                "mock-access-token",
+                response.accessToken()
+        );
+
+        assertEquals(
+                "Bearer",
+                response.tokenType()
+        );
+
+        assertEquals(
+                900L,
+                response.expiresIn()
+        );
+
+        verify(jwtService)
+                .generateAccessToken(authenticated);
     }
 
     @Test
@@ -202,6 +237,8 @@ class AuthServiceTest {
                 "WrongPassword123"
         );
 
+        verifyNoInteractions(jwtService);
+
         when(authenticationManager.authenticate(
                 any(Authentication.class)
         )).thenThrow(
@@ -209,7 +246,7 @@ class AuthServiceTest {
                         "Invalid credentials"
                 )
         );
-        
+
         assertThrows(
                 BadCredentialsException.class,
                 () -> authService.login(request)

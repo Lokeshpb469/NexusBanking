@@ -12,6 +12,8 @@ import com.nexusbank.backend.auth.repository.RoleRepository;
 import com.nexusbank.backend.auth.repository.UserRepository;
 
 import com.nexusbank.backend.exception.DuplicateEmailException;
+import com.nexusbank.backend.security.service.JwtService;
+import com.nexusbank.backend.security.config.JwtProperties;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import com.nexusbank.backend.auth.dto.request.LoginRequest;
@@ -42,11 +44,17 @@ public class AuthService {
 
     private final AuthenticationManager authenticationManager;
 
+    private final JwtService jwtService;
+
+    private final JwtProperties jwtProperties;
+
     public AuthService(
             UserRepository userRepository,
             RoleRepository roleRepository,
             PasswordEncoder passwordEncoder,
-            AuthenticationManager authenticationManager
+            AuthenticationManager authenticationManager,
+            JwtService jwtService,
+            JwtProperties jwtProperties
     ) {
 
         this.userRepository = userRepository;
@@ -56,6 +64,10 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
 
         this.authenticationManager = authenticationManager;
+
+        this.jwtService = jwtService;
+
+        this.jwtProperties = jwtProperties;
     }
 
     @Transactional
@@ -139,6 +151,11 @@ public class AuthService {
                 (CustomUserDetails)
                         authentication.getPrincipal();
 
+        String accessToken =
+                jwtService.generateAccessToken(
+                        authentication
+                );
+
         return new LoginResponse(
 
                 principal.getUserId(),
@@ -148,11 +165,17 @@ public class AuthService {
                 authentication.getAuthorities()
                         .stream()
                         .map(authority ->
-                                authority.getAuthority()
-                        )
+                                authority.getAuthority())
                         .toList(),
 
-                "Credentials verified successfully"
+                accessToken,
+
+                "Bearer",
+
+                jwtProperties.accessTokenTtl()
+                        .toSeconds(),
+
+                "Login successful"
         );
     }
 }
