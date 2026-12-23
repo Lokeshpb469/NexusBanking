@@ -103,7 +103,6 @@ public class User {
 
     @PreUpdate
     protected void onUpdate() {
-
         updatedAt = Instant.now();
     }
 
